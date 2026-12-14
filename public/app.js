@@ -10,11 +10,11 @@ const fileSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.roun
 fetch('/api/status').then(r => r.json()).then(s => {
   S.status = s; const b = $('#badge');
   if (s.demo) { b.textContent = 'Demo mode: placeholder images, not AI'; b.classList.add('demo'); }
-  else b.textContent = s.t2i === 'gemini' ? 'Gemini ready' : 'Free AI ready' + (s.i2i ? '' : ' (add a Gemini key to edit images)');
+  else b.textContent = s.t2i === 'gemini' ? 'Gemini ready' : s.t2i === 'cloudflare' ? 'Cloudflare AI ready' : 'Free AI ready' + (s.i2i ? '' : ' (add a Gemini key to edit images)');
   hint();
 }).catch(() => { $('#badge').textContent = 'Server not reachable'; showErr('Cannot reach the server. Start it with: npm start'); });
 function hint() {
-  $('#hint').textContent = S.ref && S.status && !S.status.i2i && !S.status.demo ? 'Editing an image needs a free Gemini key. See the README.' : 'Generating can take 10 to 60 seconds.';
+  $('#hint').textContent = S.ref && S.status && !S.status.i2i && !S.status.demo ? 'Editing an image needs your free Cloudflare keys' : 'Generating can take 10 to 60 seconds.';
 }
 
 /* reference image */
@@ -26,7 +26,7 @@ function setRef(f) {
     if (f.size > max) return showErr(`That file is ${fileSize(f.size)}. The limit is ${fileSize(max)}.`);
     $('#refimg').src = URL.createObjectURL(f); $('#refname').textContent = `${f.name} · ${fileSize(f.size)}`;
   }
-  S.ref = f || null; $('#ref').hidden = !f; $('#pres').hidden = !f;
+  S.ref = f || null; S.refDims = null; if (f) { const im = new Image(); im.onload = () => { S.refDims = [im.naturalWidth, im.naturalHeight]; }; im.src = $('#refimg').src; } $('#ref').hidden = !f; $('#pres').hidden = !f;
   $('#prompt').placeholder = f ? 'What should change? e.g. Make the background a sunset beach' : 'A cosy coffee shop at sunrise, warm light through the window…';
   hint();
 }
@@ -62,7 +62,7 @@ $('#search').oninput = renderPills;
 /* sizes + drawing (never stretches) */
 function dims() {
   const v = $('#ratio').value, f = S.sel.values().next().value;
-  const [a, b] = v === 'auto' ? (f ? [f.w, f.h] : [1, 1]) : RATIOS[v], k = Math.sqrt(1048576 / (a * b));
+  const [a, b] = v === 'auto' ? (S.ref && S.refDims ? S.refDims : f ? [f.w, f.h] : [1, 1]) : RATIOS[v], k = Math.sqrt(1048576 / (a * b));
   const r = x => Math.max(256, Math.min(1536, Math.round(x * k / 64) * 64));
   return [r(a), r(b)];
 }
