@@ -104,9 +104,11 @@ function pick(mode) {
     if (process.env.GEMINI_API_KEY) return 'gemini';
     throw E(400, 'Image to Image needs a free Gemini API key. Add GEMINI_API_KEY to your .env file (see README).');
   }
-  if (process.env.IMAGE_PROVIDER === 'gemini') {
+     const cf = process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN;
+    if (process.env.IMAGE_PROVIDER === 'gemini' && process.env.GEMINI_API_KEY) return 'gemini';
+    if (cf) return 'cloudflare';
     if (process.env.GEMINI_API_KEY) return 'gemini';
-    throw E(400, 'IMAGE_PROVIDER is gemini but GEMINI_API_KEY is missing in your settings.');
+    throw E(400, 'Image to Image needs Cloudflare keys (free) or a paid Gemini key. Add them to your .env file.');
   }
   return process.env.HF_TOKEN ? 'huggingface' : 'pollinations';
 }
