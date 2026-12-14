@@ -51,6 +51,28 @@ const PROV = {
       body: JSON.stringify({ inputs: prompt, parameters: { width: w, height: h, seed } }),
     }));
   },
+    async cloudflare({ prompt, file, w, h, preserve }) {
+    const url = m => `https://api.cloudflare.com/client/v4/accounts/${process.env.CF_ACCOUNT_ID}/ai/run/${m}`;
+    const headers = { Authorization: 'Bearer ' + process.env.CF_API_TOKEN, 'Content-Type': 'application/json' };
+    if (file) {
+      const k = Math.min(1, 768 / Math.max(w, h)), side = v => Math.max(256, Math.round(v * k / 64) * 64);
+      const r = await call(url(process.env.CF_I2I_MODEL || '@cf/runwayml/stable-diffusion-v1-5-img2img'), {
+        method: 'POST', headers,
+        body: JSON.stringify({ prompt: prompt.slice(0, 2000), image_b64: file.buffer.toString('base64'), strength: preserve ? 0.55 : 0.8, num_steps: 20, width: side(w), height: side(h) }),
+      });
+      if ((r.headers.get('content-type') || '').includes('json')) {
+        const j = await r.json(); if (!j.result?.image) throw E(502, 'The AI service returned no image. Try again.');
+        return `data:image/png;base64,${j.result.image}`;
+      }
+      return blob(r);
+    }
+    const r = await call(url(process.env.CF_MODEL || '@cf/black-forest-labs/flux-1-schnell'), {
+      method: 'POST', headers, body: JSON.stringify({ prompt: prompt.slice(0, 2000), steps: 8 }),
+    });
+    const j = await r.json(), img = j.result?.image;
+    if (!img) throw E(502, 'The AI service returned no image. Try rewording your prompt.');
+    return `data:image/jpeg;base64,${img}`;
+  },
   async gemini({ prompt, file, w, h }) { // free key, text + reference image -> edited image
     const m = process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
     const parts = [{ text: prompt }];
