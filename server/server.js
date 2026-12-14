@@ -123,8 +123,8 @@ const clamp = v => Math.max(256, Math.min(1536, Math.round((+v || 1024) / 64) * 
 
 app.get('/api/status', (q, res) => res.json({
   demo: demoOn(),
-  t2i: demoOn() ? 'demo' : process.env.IMAGE_PROVIDER === 'gemini' ? 'gemini' : process.env.HF_TOKEN ? 'huggingface' : 'pollinations',
-  i2i: demoOn() ? 'demo' : process.env.GEMINI_API_KEY ? 'gemini' : null,
+  t2i: demoOn() ? 'demo' : process.env.IMAGE_PROVIDER === 'gemini' ? 'gemini' : (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) ? 'cloudflare' : process.env.HF_TOKEN ? 'huggingface' : 'pollinations',
+  i2i: demoOn() ? 'demo' : (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) ? 'cloudflare' : process.env.GEMINI_API_KEY ? 'gemini' : null,
   maxUploadMB: MAX / 1048576,
 }));
 
@@ -139,7 +139,7 @@ app.post('/api/generate', limit, up.single('image'), async (req, res, next) => {
     if (b.quality === 'high') full += ', highly detailed, high quality';
     if (b.negative) full += `. Avoid: ${String(b.negative).slice(0, 300)}`;
     if (mode === 'i2i') full += `. Aim for a ${w}:${h} composition.`;
-
+     if (provider === 'cloudflare' && mode === 'i2i') full = full.replace(/^Edit the attached image: /, '').replace(' Keep the main subject and overall composition unchanged.', '').replace(/\. Aim for a \d+:\d+ composition\./, '');
     const images = []; let lastErr;
     for (let i = 0; i < n; i++) { // sequential: friendlier to free-tier rate limits
       try { images.push({ src: await PROV[provider]({ prompt: full, w, h, seed: Math.floor(Math.random() * 1e9), file: req.file }) }); }
