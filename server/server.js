@@ -142,7 +142,7 @@ app.post('/api/generate', limit, up.single('image'), async (req, res, next) => {
      if (provider === 'cloudflare' && mode === 'i2i') full = full.replace(/^Edit the attached image: /, '').replace(' Keep the main subject and overall composition unchanged.', '').replace(/\. Aim for a \d+:\d+ composition\./, '');
     const images = []; let lastErr;
     for (let i = 0; i < n; i++) { // sequential: friendlier to free-tier rate limits
-      try { images.push({ src: await PROV[provider]({ prompt: full, w, h, seed: Math.floor(Math.random() * 1e9), file: req.file }) }); }
+      try { images.push({ src: await PROV[provider]({ prompt: full, w, h, seed: Math.floor(Math.random() * 1e9), file: req.file, preserve: b.preserve === 'true' }) }); }
       catch (e) { lastErr = provider === 'gemini' && e.status === 429 ? E(402, 'Your Gemini key has no image quota. Google does not include image generation in its free tier. Turn on billing in Google AI Studio, or remove IMAGE_PROVIDER to use the free option.') : e; if (e.status === 429) break; }
     }
     if (!images.length) throw lastErr;
