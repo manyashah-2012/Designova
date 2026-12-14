@@ -110,6 +110,7 @@ function pick(mode) {
     if (process.env.GEMINI_API_KEY) return 'gemini';
     throw E(400, 'Image to Image needs Cloudflare keys (free) or a paid Gemini key. Add them to your .env file.');
   }
+  if (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) return 'cloudflare';
   return process.env.HF_TOKEN ? 'huggingface' : 'pollinations';
 }
 
